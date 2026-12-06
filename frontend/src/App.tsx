@@ -1,8 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
 
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "./RecipeCard";
+import { supabase } from "./supabase";
 
 type SearchState = "idle" | "loading" | "success" | "error";
 
@@ -22,10 +24,51 @@ export default function App() {
 
   const searching = state === "loading";
 
+  const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+
+    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function signIn() {
+    if (!supabase) {
+      setMessage("Sign-in is not available right now.");
+      return;
+    }
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin },
+    });
+
+    if (error) setMessage("Could not start sign-in. Please try again.");
+  }
+
+  async function signOut() {
+    await supabase?.auth.signOut();
+    setRecipes([]);
+    setState("idle");
+    setMessage(initialMessage);
+  }
+
   async function search(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (searching) return;
+
+    if (!session) {
+      setState("error");
+      setMessage("Sign in with Google to search for recipes.");
+      return;
+    }
 
     const values = ingredients
       .split(",")
@@ -63,7 +106,11 @@ export default function App() {
     );
 
     try {
-      const response = await fetch(`/api/webscrape?${params}`);
+      const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+
+      const response = await fetch(`/api/webscrape?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       const payload = await response.json();
 
@@ -106,14 +153,29 @@ export default function App() {
           <span>cooket</span>
         </a>
 
-        <button
-          type="button"
-          aria-disabled="true"
-          title="Sign up coming soon"
-          className="rounded-[9px] bg-forest px-5 py-2.5 text-sm font-semibold text-white"
-        >
-          Sign up
-        </button>
+        {session ? (
+          <div className="flex items-center gap-3">
+            <span className="hidden text-sm sm:inline">
+              {session.user.email}
+            </span>
+
+            <button
+              type="button"
+              onClick={signOut}
+              className="rounded-[9px] bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+            >
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={signIn}
+            className="rounded-[9px] bg-forest px-5 py-2.5 text-sm font-semibold text-white"
+          >
+            Sign in with Google
+          </button>
+        )}
 
       </header>
 

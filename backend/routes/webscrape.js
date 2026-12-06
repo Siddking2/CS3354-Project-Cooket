@@ -4,6 +4,7 @@ import { buildQuery, searchRecipes } from "../scraper/search.js";
 import { extractRecipe } from "../scraper/extract.js";
 import { rankRecipes } from "../scraper/score.js";
 import { findStoredRecipes, saveRecipes } from "../db/recipes.js";
+import { requireUser } from "../auth/requireUser.js";
 
 const MODES = ["flexible", "strict"];
 
@@ -30,7 +31,7 @@ export async function scrapeRecipes(params) {
   }
 }
 
-router.get("/", async (req, res) => {
+router.get("/", requireUser, async (req, res) => {
   const { flavor, foodtype, texture, mode = "flexible" } = req.query;
 
   const ingredients = String(req.query.ingredients ?? "")
