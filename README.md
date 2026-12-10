@@ -13,7 +13,7 @@ Cooket finds recipes using the ingredients you enter. The React frontend sends s
 
 - Node.js 22.9 or newer and npm.
 - A Tavily API key.
-- Optional: the team's Supabase project URL and secret key, for storing scraped recipes.
+- The team's Supabase project URL, publishable key, and backend secret key for Google sign-in and recipe storage.
 - Playwright Chromium, installed using the command below.
 
 ## Run locally
@@ -36,9 +36,9 @@ SUPABASE_URL=https://your-project-id.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_your_key_here
 ```
 
-The Supabase lines are optional. Without them the backend still runs, but every search scrapes live and nothing is stored. Ask the database owner for the values; see [database documentation](docs/Database.md).
+The Supabase settings are required for signed-in searches. Ask the database owner for the values. See the [database documentation](docs/Database.md) for the recipe table setup.
 
-Keep this file local and do not commit it. The frontend does not need the keys. If both `.env.local` and `.env` exist, values in `.env` take precedence.
+Keep this file local and do not commit it. If both `.env.local` and `.env` exist, values in `.env` take precedence.
 
 Start the backend:
 
@@ -49,6 +49,13 @@ npm start
 The backend runs at http://localhost:3000. You can check it at http://localhost:3000/health.
 
 ### Terminal 2: frontend
+
+Create `frontend/.env.local` using the same Supabase project:
+
+```env
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key_here
+```
 
 From the repository folder in a second terminal:
 
@@ -69,7 +76,7 @@ Open **http://localhost:5173** and keep both terminals running. Dependency and C
 - Loading, empty-result, and error messages.
 - Responsive cream and green interface.
 
-The Sign up button is a placeholder. Login and registration are not connected yet.
+Recipe search requires Google sign-in through Supabase.
 
 ## Frontend build
 
@@ -79,5 +86,20 @@ npm run build
 ```
 
 This checks TypeScript and builds the frontend into `frontend/dist/`.
+
+## Run the production build
+
+On the Node host, run these commands from the repository root:
+
+```sh
+npm ci --prefix frontend --include=dev
+npm run build --prefix frontend
+npm ci --prefix backend
+cd backend
+npx playwright install --with-deps chromium
+npm start
+```
+
+Set the frontend variables before building, and set the backend variables before starting Express. Configure the host's HTTPS URL in Supabase Auth's redirect allow list for Google sign-in. Express serves the built site at `/` and the API at `/api/webscrape` on the same origin. The host can set `PORT`. Check `/health`, then sign in through the hosted site and submit a recipe search.
 
 See [frontend instructions](frontend/README.md) for source files and API integration, [scraper documentation](docs/Scraper.md) for backend setup and the API format, and [database documentation](docs/Database.md) for recipe storage.
