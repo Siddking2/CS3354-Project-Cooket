@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
+
 export interface Recipe {
   title: string;
   url: string;
   ingredients: string[];
   steps: string[];
-  matchScore: number;
+  matchScore?: number;
   matched?: string[];
   missing?: string[];
 }
@@ -20,7 +22,7 @@ function safeSource(value: string): URL | undefined {
   }
 }
 
-export default function RecipeCard({ recipe }: { recipe: Recipe }) {
+export default function RecipeCard({ recipe, children }: { recipe: Recipe; children?: ReactNode }) {
   const source = safeSource(recipe.url);
 
   return (
@@ -40,6 +42,7 @@ export default function RecipeCard({ recipe }: { recipe: Recipe }) {
           {source.hostname.replace(/^www\./, "")}
         </p>
       )}
+      {children}
 
       {!!recipe.missing?.length && (
         <p className="mt-3 text-[11px] text-muted">
