@@ -107,17 +107,20 @@ export default function App() {
 
     try {
       const token = (await supabase?.auth.getSession())?.data.session?.access_token;
+      if (!token) {
+        throw new Error("Your sign-in has expired, please sign in again.");
+      }
 
       const response = await fetch(`/api/webscrape?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      const payload = await response.json();
+      const payload = await response.json().catch(() => null);
 
       if (!response.ok)
-        throw new Error(payload.error || "Search failed. Please try again.");
+        throw new Error(payload?.error || "Search failed. Please try again.");
 
-      if (!Array.isArray(payload.recipes))
+      if (!Array.isArray(payload?.recipes))
         throw new Error("Could not load recipes. Please try again.");
 
       setRecipes(payload.recipes);

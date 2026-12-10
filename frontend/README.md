@@ -12,7 +12,7 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:5173**. Keep the frontend and backend running while searching. The frontend does not need an environment file or API key; the Tavily key stays in `backend/.env.local`.
+Open **http://localhost:5173**. Keep the frontend and backend running while searching. Use the Supabase publishable settings from the main setup instructions for Google sign-in.
 
 ## Source files
 
@@ -33,7 +33,7 @@ Open **http://localhost:5173**. Keep the frontend and backend running while sear
 4. Select Search recipes.
 5. Expand Recipe details to read ingredients and instructions, or follow the original recipe link.
 
-The page displays loading, no-results, and error messages. The Sign up button is a placeholder for future authentication work.
+The page displays loading, no-results, and error messages. Sign in with Google before searching.
 
 ## Backend connection
 
@@ -53,7 +53,7 @@ Run these inside `frontend/`:
 | `npm run build` | Check TypeScript and create the production files in `dist/`. |
 | `npm run preview` | Preview the production build locally after building. |
 
-The preview server only serves the frontend build; it does not use the development API proxy. To search from a production build, configure the host to route `/api` to the backend.
+To test search with the production build, start Express after building. It serves both the frontend and API on the same origin. Follow the [production setup](../README.md#run-the-production-build) for hosting and OAuth configuration.
 
 ## Checking changes
 
