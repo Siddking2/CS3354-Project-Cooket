@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import express from "express";
+import favoritesRouter from "./routes/favorites.js";
 import webscrapeRouter from "./routes/webscrape.js";
 
 const app = express();
@@ -7,6 +8,7 @@ app.get("/health", (req, res) => {
   res.send("<h1>Healthy! :)</h1>");
 });
 app.use("/api/webscrape", webscrapeRouter);
+app.use("/api/favorites", favoritesRouter);
 app.use("/api", (_req, res) => {
   res.status(404).json({ error: "API endpoint not found" });
 });

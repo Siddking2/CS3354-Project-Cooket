@@ -4,7 +4,7 @@
 
 Scraped recipes are stored in Supabase (Postgres) so repeat searches don't have to scrape again. A live scrape takes 2 to 6 seconds, a database lookup takes about 0.1 seconds (see `spikes/S-01`), which is what lets cached searches meet QR-01's 3 second target.
 
-The database is optional. If the Supabase keys aren't set, or Supabase is down, every search just scrapes live like before.
+Supabase provides account authentication and favorites storage. If a recipe catalog lookup fails after authentication, search falls back to live scraping.
 
 ## Setup
 
@@ -15,13 +15,13 @@ SUPABASE_URL=https://your-project-id.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_your_key_here
 ```
 
-Use the project URL with nothing after `.supabase.co`, and the secret key (starts with `sb_secret_`), not the publishable one. Only the backend talks to Supabase, the browser never sees the key.
+Use the Supabase project URL and keep the `sb_secret_` key on the backend. Browser sign-in uses the publishable key.
 
-To create the tables in a new Supabase project, paste `backend/db/schema.sql` into the Supabase SQL Editor and run it once.
+To set up a new Supabase project, run `backend/db/schema.sql` and `backend/db/favorites.sql` in the Supabase SQL Editor. An existing Cooket project only needs the new `favorites.sql` migration to enable favorites.
 
 ## Schema
 
-One table, `recipes`. Columns match what `extractRecipe()` returns so stored recipes can go straight into `rankRecipes()`.
+The `recipes` table stores the shared search catalog. Its columns match what `extractRecipe()` returns so stored recipes can go straight into `rankRecipes()`.
 
 | Column | Type | Notes |
 | --- | --- | --- |
@@ -35,6 +35,12 @@ One table, `recipes`. Columns match what `extractRecipe()` returns so stored rec
 | created_at | timestamptz | When the recipe was first stored |
 
 Row Level Security is on with no policies, and the backend's `service_role` only has select, insert and update (no delete). The public key can't read or write anything.
+
+## Favorites
+
+The private `favorites` table stores a copy of each saved recipe's URL, title, ingredients, and instructions so users can reopen it independently of the shared catalog. The primary key combines the Supabase user ID and recipe URL. Saving the same URL again keeps the original entry and its saved time. When an account is deleted, its favorites are deleted with it.
+
+`GET /api/favorites` returns the signed-in account's recipes, newest first. `POST /api/favorites` saves a recipe and returns whether it was already present. Both routes derive the account ID from the verified session. The table enables row-level security, and only the backend's service role has read and insert grants.
 
 ## How a search uses it
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 
+import Favorites, { FavoriteButton } from "./Favorites";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "./RecipeCard";
 import { supabase } from "./supabase";
@@ -25,6 +26,9 @@ export default function App() {
   const searching = state === "loading";
 
   const [session, setSession] = useState<Session | null>(null);
+  const [favoritesUserId, setFavoritesUserId] = useState<string | null>(null);
+  const userId = session?.user.id;
+  const showingFavorites = !!userId && favoritesUserId === userId;
 
   useEffect(() => {
     if (!supabase) return;
@@ -54,6 +58,7 @@ export default function App() {
 
   async function signOut() {
     await supabase?.auth.signOut();
+    setFavoritesUserId(null);
     setRecipes([]);
     setState("idle");
     setMessage(initialMessage);
@@ -156,6 +161,27 @@ export default function App() {
           <span>cooket</span>
         </a>
 
+        {userId && (
+          <nav aria-label="Recipe views" className="flex flex-wrap gap-x-3 text-sm font-semibold text-forest">
+            <button
+              type="button"
+              aria-pressed={!showingFavorites}
+              onClick={() => setFavoritesUserId(null)}
+              className="aria-pressed:underline underline-offset-4"
+            >
+              Search
+            </button>
+            <button
+              type="button"
+              aria-pressed={showingFavorites}
+              onClick={() => setFavoritesUserId(userId)}
+              className="aria-pressed:underline underline-offset-4"
+            >
+              Favorites
+            </button>
+          </nav>
+        )}
+
         {session ? (
           <div className="flex items-center gap-3">
             <span className="hidden text-sm sm:inline">
@@ -183,7 +209,8 @@ export default function App() {
       </header>
 
       <main className="w-full px-5 sm:px-8">
-        <section className="pt-10 pb-9 text-center sm:pt-15">
+        {showingFavorites && <Favorites key={userId} userId={userId} />}
+        <section hidden={showingFavorites} className="pt-10 pb-9 text-center sm:pt-15">
           <h1 className="my-4.5 font-display text-[clamp(44px,6vw,70px)] leading-[1.12] tracking-[-2px]">
             Find <em className="text-[#6a8154]">recipes.</em>
           </h1>
@@ -191,6 +218,7 @@ export default function App() {
         </section>
 
         <section
+          hidden={showingFavorites}
           className="mx-auto max-w-185 rounded-[20px] border border-line bg-paper px-4.5 py-5.5 shadow-[0_8px_40px_#243a2410] sm:p-8"
           aria-labelledby="search-title"
         >
@@ -333,6 +361,7 @@ export default function App() {
         </section>
 
         <section
+          hidden={showingFavorites}
           className="pt-11 pb-16"
           aria-labelledby="results-title"
           aria-busy={searching}
@@ -361,7 +390,9 @@ export default function App() {
 
           <div className="grid gap-5 sm:grid-cols-2">
             {recipes.map((recipe, i) => (
-              <RecipeCard key={`${recipe.url}-${i}`} recipe={recipe} />
+              <RecipeCard key={`${recipe.url}-${i}`} recipe={recipe}>
+                {userId && <FavoriteButton key={userId} userId={userId} recipe={recipe} />}
+              </RecipeCard>
             ))}
           </div>
         </section>

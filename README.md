@@ -73,6 +73,7 @@ Open **http://localhost:5173** and keep both terminals running. Dependency and C
 - Flexible and strict search modes.
 - Optional flavor, food type, and texture preferences.
 - Recipe results with ingredient match scores, ingredients, instructions, and source links.
+- Save recipes to your account and reopen them in Favorites. Apply `backend/db/favorites.sql` to the Supabase project first.
 - Loading, empty-result, and error messages.
 - Responsive cream and green interface.
 
