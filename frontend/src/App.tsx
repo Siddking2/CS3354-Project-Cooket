@@ -3,6 +3,8 @@ import type { SubmitEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 
 import Favorites, { FavoriteButton } from "./Favorites";
+import { searchIngredientNames } from "./measurements";
+import type { MeasurementSystem } from "./measurements";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "./RecipeCard";
 import { supabase } from "./supabase";
@@ -10,6 +12,17 @@ import { supabase } from "./supabase";
 type SearchState = "idle" | "loading" | "success" | "error";
 
 const initialMessage = "";
+const measurementStorageKey = "cooket-measurement-system";
+
+function readMeasurementSystem(): MeasurementSystem {
+  try {
+    const saved = localStorage.getItem(measurementStorageKey);
+    if (saved === "metric" || saved === "us") return saved;
+  } catch {
+    // The preference still works for the current page when storage is unavailable.
+  }
+  return "original";
+}
 
 export default function App() {
 
@@ -20,6 +33,7 @@ export default function App() {
   const [state, setState] = useState<SearchState>("idle");
 
   const [message, setMessage] = useState(initialMessage);
+  const [measurementSystem, setMeasurementSystem] = useState(readMeasurementSystem);
 
   const ingredientInput = useRef<HTMLTextAreaElement>(null);
 
@@ -64,6 +78,15 @@ export default function App() {
     setMessage(initialMessage);
   }
 
+  function changeMeasurementSystem(system: MeasurementSystem) {
+    setMeasurementSystem(system);
+    try {
+      localStorage.setItem(measurementStorageKey, system);
+    } catch {
+      // The in-memory preference is already updated.
+    }
+  }
+
   async function search(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -75,10 +98,7 @@ export default function App() {
       return;
     }
 
-    const values = ingredients
-      .split(",")
-      .map((value) => value.trim())
-      .filter(Boolean);
+    const values = searchIngredientNames(ingredients);
 
     if (!values.length) {
       ingredientInput.current?.setCustomValidity(
@@ -209,7 +229,6 @@ export default function App() {
       </header>
 
       <main className="w-full px-5 sm:px-8">
-        {showingFavorites && <Favorites key={userId} userId={userId} />}
         <section hidden={showingFavorites} className="pt-10 pb-9 text-center sm:pt-15">
           <h1 className="my-4.5 font-display text-[clamp(44px,6vw,70px)] leading-[1.12] tracking-[-2px]">
             Find <em className="text-[#6a8154]">recipes.</em>
@@ -241,7 +260,7 @@ export default function App() {
               rows={2}
               required
               maxLength={1000}
-              placeholder="e.g. chicken, rice, tomatoes"
+              placeholder="e.g. 500 g chicken, 1 cup rice, tomatoes"
               aria-describedby="ingredient-help"
               value={ingredients}
               onChange={(event) => {
@@ -252,7 +271,7 @@ export default function App() {
             />
 
             <p id="ingredient-help" className="help">
-              Separate ingredients with commas.
+              Separate ingredients with commas. Amounts are optional. Search matches ingredient names.
             </p>
 
             <div className="mt-4.5 mb-6 flex flex-wrap items-center gap-2">
@@ -360,6 +379,23 @@ export default function App() {
           </form>
         </section>
 
+        <div className="mt-8 flex flex-wrap items-center justify-end gap-2">
+          <label htmlFor="recipe-units" className="text-xs font-semibold">Recipe units</label>
+          <select
+            id="recipe-units"
+            className="rounded-[9px] border border-line bg-paper px-3 py-2 text-sm"
+            value={measurementSystem}
+            onChange={(event) => changeMeasurementSystem(event.target.value as MeasurementSystem)}
+          >
+            <option value="original">Original</option>
+            <option value="metric">Metric</option>
+            <option value="us">US customary</option>
+          </select>
+        </div>
+
+        {showingFavorites && (
+          <Favorites key={userId} userId={userId} measurementSystem={measurementSystem} />
+        )}
         <section
           hidden={showingFavorites}
           className="pt-11 pb-16"
@@ -390,7 +426,7 @@ export default function App() {
 
           <div className="grid gap-5 sm:grid-cols-2">
             {recipes.map((recipe, i) => (
-              <RecipeCard key={`${recipe.url}-${i}`} recipe={recipe}>
+              <RecipeCard key={`${recipe.url}-${i}`} recipe={recipe} measurementSystem={measurementSystem}>
                 {userId && <FavoriteButton key={userId} userId={userId} recipe={recipe} />}
               </RecipeCard>
             ))}

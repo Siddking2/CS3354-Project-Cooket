@@ -43,6 +43,12 @@ During development, Vite forwards `/api` and `/health` requests to http://localh
 
 The match score shows the percentage of the user's ingredients used in a recipe. It does not show whether the user has every ingredient the recipe requires. Preferences currently break ties between recipes with equal scores.
 
+## Recipe units
+
+The Recipe units selector applies to search results and favorites. Original shows the source ingredient lines. Metric and US customary convert supported mass and volume amounts within the same dimension. Unqualified cups, spoons, and other customary volume units use U.S. measures. Converted amounts are rounded to four significant digits. Choose Original for source measurements. [NIST conversion factors](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9)
+
+Counts, package sizes, compound amounts, and explicitly regional or ambiguous measures appear as written. The selector applies to displayed ingredient quantities. Saved recipes keep their source quantities and instructions. You can type measured ingredients such as `500 g chicken, 1 cup rice`. Search compares ingredient names.
+
 ## Commands
 
 Run these inside `frontend/`:
@@ -51,6 +57,7 @@ Run these inside `frontend/`:
 | --- | --- |
 | `npm run dev` | Start the development server at http://localhost:5173. |
 | `npm run build` | Check TypeScript and create the production files in `dist/`. |
+| `npm test` | Run the ingredient measurement conversion and input parsing tests. |
 | `npm run preview` | Preview the production build locally after building. |
 
 To test search with the production build, start Express after building. It serves both the frontend and API on the same origin. Follow the [production setup](../README.md#run-the-production-build) for hosting and OAuth configuration.

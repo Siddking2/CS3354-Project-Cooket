@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "./RecipeCard";
+import type { MeasurementSystem } from "./measurements";
 import { supabase } from "./supabase";
 
 async function requestFavorites(userId: string, options?: RequestInit) {
@@ -60,7 +61,12 @@ export function FavoriteButton({ recipe, userId }: { recipe: Recipe; userId: str
   );
 }
 
-export default function Favorites({ userId }: { userId: string }) {
+interface FavoritesProps {
+  userId: string;
+  measurementSystem: MeasurementSystem;
+}
+
+export default function Favorites({ userId, measurementSystem }: FavoritesProps) {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -103,7 +109,9 @@ export default function Favorites({ userId }: { userId: string }) {
         <p className="text-sm text-muted">Recipes you save from search will appear here.</p>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2">
-          {recipes.map((recipe) => <RecipeCard key={recipe.url} recipe={recipe} />)}
+          {recipes.map((recipe) => (
+            <RecipeCard key={recipe.url} recipe={recipe} measurementSystem={measurementSystem} />
+          ))}
         </div>
       )}
     </section>

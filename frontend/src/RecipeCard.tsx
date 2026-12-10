@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { formatIngredient } from "./measurements";
+import type { MeasurementSystem } from "./measurements";
 
 export interface Recipe {
   title: string;
@@ -22,7 +24,13 @@ function safeSource(value: string): URL | undefined {
   }
 }
 
-export default function RecipeCard({ recipe, children }: { recipe: Recipe; children?: ReactNode }) {
+interface RecipeCardProps {
+  recipe: Recipe;
+  measurementSystem: MeasurementSystem;
+  children?: ReactNode;
+}
+
+export default function RecipeCard({ recipe, measurementSystem, children }: RecipeCardProps) {
   const source = safeSource(recipe.url);
 
   return (
@@ -59,7 +67,7 @@ export default function RecipeCard({ recipe, children }: { recipe: Recipe; child
         {recipe.ingredients?.length ? (
           <ul className="list-disc pl-5">
             {recipe.ingredients.map((item, i) => (
-              <li key={i}>{item}</li>
+              <li key={i}>{formatIngredient(item, measurementSystem)}</li>
             ))}
           </ul>
         ) : (
