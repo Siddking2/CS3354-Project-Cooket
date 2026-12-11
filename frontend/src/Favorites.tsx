@@ -1,24 +1,9 @@
 import { useEffect, useState } from "react";
+import FavoritesBackupControls from "./FavoritesBackupControls";
+import { loadFavorites, saveFavorite } from "./favoritesApi";
 import RecipeCard from "./RecipeCard";
 import type { Recipe } from "./RecipeCard";
 import type { MeasurementSystem } from "./measurements";
-import { supabase } from "./supabase";
-
-async function requestFavorites(userId: string, options?: RequestInit) {
-  const session = (await supabase?.auth.getSession())?.data.session;
-  if (!session || session.user.id !== userId) {
-    throw new Error("Sign in with Google to use favorites.");
-  }
-
-  const headers = new Headers(options?.headers);
-  headers.set("Authorization", `Bearer ${session.access_token}`);
-  const response = await fetch("/api/favorites", { ...options, headers });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload) {
-    throw new Error(payload?.error || "Favorites are unavailable. Please try again.");
-  }
-  return payload;
-}
 
 export function FavoriteButton({ recipe, userId }: { recipe: Recipe; userId: string }) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "alreadySaved" | "error">("idle");
@@ -27,14 +12,8 @@ export function FavoriteButton({ recipe, userId }: { recipe: Recipe; userId: str
   async function save() {
     setState("saving");
     try {
-      const { url, title, ingredients, steps } = recipe;
-      const payload = await requestFavorites(userId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, title, ingredients, steps }),
-      });
-      if (typeof payload.alreadySaved !== "boolean") throw new Error("Unexpected save response");
-      setState(payload.alreadySaved ? "alreadySaved" : "saved");
+      const alreadySaved = await saveFavorite(userId, recipe);
+      setState(alreadySaved ? "alreadySaved" : "saved");
     } catch {
       setState("error");
     }
@@ -75,9 +54,8 @@ export default function Favorites({ userId, measurementSystem }: FavoritesProps)
     const controller = new AbortController();
     async function load() {
       try {
-        const payload = await requestFavorites(userId, { signal: controller.signal });
-        if (!Array.isArray(payload.recipes)) throw new Error("Could not load your favorites.");
-        if (!controller.signal.aborted) setRecipes(payload.recipes);
+        const results = await loadFavorites(userId, controller.signal);
+        if (!controller.signal.aborted) setRecipes(results);
       } catch (error) {
         if (!controller.signal.aborted) {
           setError(error instanceof Error ? error.message : "Could not load your favorites.");
@@ -95,7 +73,10 @@ export default function Favorites({ userId, measurementSystem }: FavoritesProps)
 
   return (
     <section className="mx-auto max-w-6xl py-11" aria-labelledby="favorites-title">
-      <h1 id="favorites-title" className="mb-6 font-display text-[32px]">Favorite recipes</h1>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <h1 id="favorites-title" className="font-display text-[32px]">Favorite recipes</h1>
+        <FavoritesBackupControls userId={userId} onRestore={retry} />
+      </div>
       {error ? (
         <div className="text-sm">
           <p role="alert">{error}</p>
